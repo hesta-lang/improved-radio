@@ -7,6 +7,8 @@
 #include <plugin-sdk/renderware/imgui/imgui_impl_renderware.h>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 
@@ -17,6 +19,9 @@ using improved_radio::Vec2;
 RadioWheel g_wheel;
 int g_selectedStation = -1;
 bool g_openedThisFrame = false;
+std::atomic<bool> g_hornToggleRequested{false};
+std::uint64_t g_lastHornTapMs = 0;
+bool g_hasPreviousHornTap = false;
 
 constexpr int kStationCount = 13;
 constexpr const char *kStationNames[kStationCount] = {
@@ -91,7 +96,7 @@ void DrawWheel() {
     const Vec2 relative{(pointer.x - center.x) / std::max(radius, 1.0f),
                         (pointer.y - center.y) / std::max(radius, 1.0f)};
     const int hover = g_wheel.SelectStation(relative, kStationCount);
-    if (io.MouseDown[0] && hover >= 0)
+    if (io.MouseDown[0])
         g_selectedStation = hover;
 
     for (int i = 0; i < kStationCount; ++i) {
@@ -142,8 +147,31 @@ void DrawWheel() {
 } // namespace
 
 namespace RadioWheelUI {
+void OnHornPressed() {
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
+    const auto timestamp = static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(now).count());
+    if (g_hasPreviousHornTap && timestamp >= g_lastHornTapMs &&
+        timestamp - g_lastHornTapMs <= 280u) {
+        g_hasPreviousHornTap = false;
+        g_hornToggleRequested.store(true, std::memory_order_release);
+    } else {
+        g_lastHornTapMs = timestamp;
+        g_hasPreviousHornTap = true;
+    }
+}
+
 void Draw() {
     g_openedThisFrame = false;
+    if (g_hornToggleRequested.exchange(false, std::memory_order_acq_rel)) {
+        if (g_wheel.IsVisible()) {
+            g_wheel.Close();
+            g_selectedStation = -1;
+        } else {
+            g_wheel.Open();
+            g_selectedStation = -1;
+        }
+    }
     if (g_wheel.IsVisible()) {
         DrawWheel();
         return;
@@ -158,5 +186,7 @@ void Shutdown() {
     g_wheel.Cancel();
     g_wheel.Update(1000.0f);
     g_selectedStation = -1;
+    g_hornToggleRequested.store(false, std::memory_order_release);
+    g_hasPreviousHornTap = false;
 }
 } // namespace RadioWheelUI
