@@ -7,13 +7,13 @@ LOCAL_SRC_FILES := \
     src/main.cpp \
     src/radio_wheel.cpp \
     src/radio_wheel_ui.cpp \
-    mod/logger.cpp \
-    mod/thirdparty/imgui/imgui.cpp \
-    mod/thirdparty/imgui/imgui_draw.cpp \
-    mod/thirdparty/imgui/imgui_tables.cpp \
-    mod/thirdparty/imgui/imgui_widgets.cpp \
-    plugin-sdk/renderware/imgui/imgui_impl_renderware.cpp \
-    plugin-sdk/renderware/imgui/imgui_shared.cpp
+    external/gtasa-android-plugins-base/mod/logger.cpp \
+    external/gtasa-android-plugins-base/mod/thirdparty/imgui/imgui.cpp \
+    external/gtasa-android-plugins-base/mod/thirdparty/imgui/imgui_draw.cpp \
+    external/gtasa-android-plugins-base/mod/thirdparty/imgui/imgui_tables.cpp \
+    external/gtasa-android-plugins-base/mod/thirdparty/imgui/imgui_widgets.cpp \
+    external/gtasa-android-plugins-base/plugin-sdk/renderware/imgui/imgui_impl_renderware.cpp \
+    external/gtasa-android-plugins-base/plugin-sdk/renderware/imgui/imgui_shared.cpp
 
 LOCAL_CFLAGS += -O2 -DNDEBUG -std=c++17
 LOCAL_CPPFLAGS += -Wall -Wextra -Wno-unused-parameter -fexceptions -frtti -fvisibility=hidden -fvisibility-inlines-hidden
