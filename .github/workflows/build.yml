@@ -1,0 +1,42 @@
+name: Android ARM32 Build
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Improved Radio
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Fetch AML Plugin SDK
+        run: |
+          git clone --depth 1 https://github.com/AndroidModLoader/aml-psdk.git external/aml-psdk
+          test -f external/aml-psdk/mod/amlmod.h
+      - name: Set up Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+      - name: Build ARM32 library
+        run: |
+          ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk \
+            NDK_APPLICATION_MK=Application.mk NDK_OUT=build/obj \
+            NDK_LIBS_OUT=build/libs
+      - name: Verify output
+        run: |
+          test -f build/libs/armeabi-v7a/libImprovedRadio.so
+          file build/libs/armeabi-v7a/libImprovedRadio.so
+      - name: Upload library
+        uses: actions/upload-artifact@v4
+        with:
+          name: ImprovedRadio-ARM32
+          path: build/libs/armeabi-v7a/libImprovedRadio.so
+          if-no-files-found: error
