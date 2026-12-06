@@ -1,20 +1,27 @@
 #include <mod/amlmod.h>
-#include <android/log.h>
-#include "radio_wheel.h"
+#include <mod/logger.h>
+#include <plugin-sdk/game_sa/Events.h>
+#include <plugin-sdk/renderware/imgui/imgui_impl_renderware.h>
 
-namespace { improved_radio::RadioWheel g_radioWheel; }
+#include "radio_wheel_ui.h"
 
-MYMOD(net.hesta.improvedradio, Improved Radio, 0.1.0, hesta-lang)
+MYMOD(net.hesta.improvedradio, Improved Radio, 0.2.0, hesta-lang)
 
 ON_MOD_LOAD() {
-    __android_log_print(ANDROID_LOG_INFO, "ImprovedRadio",
-                        "ARM32 module loaded; radial-selection core initialized.");
-    __android_log_print(ANDROID_LOG_INFO, "ImprovedRadio",
-                        "Runtime hooks remain disabled until GTA SA 2.00 interfaces are verified.");
+    logger->SetTag("Improved Radio");
+    logger->Info("Initializing the original radio wheel for GTA SA Android 2.00 ARM32.");
+
+    if (!ImGui_ImplRenderWare_Init(RadioWheelUI::Draw)) {
+        logger->Error("RenderWare ImGui initialization failed; radio wheel UI disabled.");
+        return;
+    }
+
+    Events::shutdownRwEvent += RadioWheelUI::Shutdown;
+    logger->Info("Radio wheel UI initialized.");
 }
 
 ON_MOD_UNLOAD() {
-    g_radioWheel.Cancel();
-    g_radioWheel.Update(1000.0f);
-    __android_log_print(ANDROID_LOG_INFO, "ImprovedRadio", "Transient state reset.");
+    RadioWheelUI::Shutdown();
+    ImGui_ImplRenderWare_Shutdown();
+    logger->Info("Radio wheel unloaded.");
 }
