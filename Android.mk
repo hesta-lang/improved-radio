@@ -1,14 +1,26 @@
 LOCAL_PATH := $(call my-dir)
-
 include $(CLEAR_VARS)
+
 LOCAL_MODULE := ImprovedRadio
-LOCAL_CPP_EXTENSION := .cpp
-LOCAL_SRC_FILES := src/main.cpp src/radio_wheel.cpp
-LOCAL_C_INCLUDES := $(LOCAL_PATH)/external/gtasa-android-plugins-base
-LOCAL_CPPFLAGS += -std=c++17 -O2 -fexceptions -frtti -Wall -Wextra -fvisibility=hidden -fvisibility-inlines-hidden
+LOCAL_CPP_EXTENSION := .cpp .cc
+LOCAL_SRC_FILES := \
+    src/main.cpp \
+    src/radio_wheel.cpp \
+    src/radio_wheel_ui.cpp \
+    mod/logger.cpp \
+    mod/thirdparty/imgui/imgui.cpp \
+    mod/thirdparty/imgui/imgui_draw.cpp \
+    mod/thirdparty/imgui/imgui_tables.cpp \
+    mod/thirdparty/imgui/imgui_widgets.cpp \
+    plugin-sdk/renderware/imgui/imgui_impl_renderware.cpp \
+    plugin-sdk/renderware/imgui/imgui_shared.cpp
+
+LOCAL_CFLAGS += -O2 -DNDEBUG -std=c++17
+LOCAL_CPPFLAGS += -Wall -Wextra -Wno-unused-parameter -fexceptions -frtti -fvisibility=hidden -fvisibility-inlines-hidden
 ifeq ($(TARGET_ARCH_ABI),armeabi-v7a)
-    LOCAL_CPPFLAGS += -mfloat-abi=softfp
+    LOCAL_CFLAGS += -mfloat-abi=softfp
 endif
+LOCAL_C_INCLUDES += $(LOCAL_PATH)/external/gtasa-android-plugins-base $(LOCAL_PATH)/external/gtasa-android-plugins-base/plugin-sdk $(LOCAL_PATH)/external/gtasa-android-plugins-base/mod/thirdparty
 LOCAL_LDLIBS += -llog
 LOCAL_LDFLAGS += -Wl,--exclude-libs,ALL
 include $(BUILD_SHARED_LIBRARY)
