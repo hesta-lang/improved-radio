@@ -19,6 +19,10 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/kudanilll/gtasa-android-plugins-base.git external/gtasa-android-plugins-base
           test -f external/gtasa-android-plugins-base/mod/amlmod.h
+      - name: Run host logic tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Isrc src/radio_wheel.cpp tests/radio_wheel_test.cpp -o /tmp/radio_wheel_test
+          /tmp/radio_wheel_test
       - name: Set up Android NDK
         uses: nttld/setup-ndk@v1
         with:
