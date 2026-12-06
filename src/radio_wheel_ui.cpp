@@ -10,7 +10,6 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
-#include <cstdio>
 
 namespace {
 using improved_radio::RadioWheel;
@@ -185,5 +184,6 @@ void Shutdown() {
     g_selectedStation = -1;
     g_hornToggleRequested.store(false, std::memory_order_release);
     g_hasPreviousHornTap.store(false, std::memory_order_relaxed);
+    g_waitForActivationRelease = false;
 }
 } // namespace RadioWheelUI
