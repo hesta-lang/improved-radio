@@ -15,12 +15,10 @@ jobs:
     steps:
       - name: Checkout Improved Radio
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Fetch AML Plugin SDK
+      - name: Fetch AML headers and base dependencies
         run: |
-          git clone --depth 1 https://github.com/AndroidModLoader/aml-psdk.git external/aml-psdk
-          test -f external/aml-psdk/mod/amlmod.h
+          git clone --depth 1 https://github.com/kudanilll/gtasa-android-plugins-base.git external/gtasa-android-plugins-base
+          test -f external/gtasa-android-plugins-base/mod/amlmod.h
       - name: Set up Android NDK
         uses: nttld/setup-ndk@v1
         with:
