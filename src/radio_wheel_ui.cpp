@@ -18,10 +18,10 @@ using improved_radio::Vec2;
 
 RadioWheel g_wheel;
 int g_selectedStation = -1;
-bool g_openedThisFrame = false;
 std::atomic<bool> g_hornToggleRequested{false};
-std::uint64_t g_lastHornTapMs = 0;
-bool g_hasPreviousHornTap = false;
+std::atomic<std::uint64_t> g_lastHornTapMs{0};
+std::atomic<bool> g_hasPreviousHornTap{false};
+bool g_waitForActivationRelease = false;
 
 constexpr int kStationCount = 13;
 constexpr const char *kStationNames[kStationCount] = {
@@ -29,11 +29,6 @@ constexpr const char *kStationNames[kStationCount] = {
     "Radio Los Santos", "Radio X", "CSR 103.9", "K-Jah West",
     "Master Sounds 98.3", "WCTR", "User Tracks", "Radio Off"
 };
-
-ImU32 WithAlpha(ImU32 color, float alpha) {
-    const ImU32 a = static_cast<ImU32>(std::clamp(alpha, 0.0f, 1.0f) * 255.0f);
-    return (color & 0x00FFFFFFu) | (a << 24);
-}
 
 void DrawLauncher() {
     const ImGuiIO &io = ImGui::GetIO();
@@ -53,7 +48,6 @@ void DrawLauncher() {
         if (ImGui::Button("RADIO  /  SELECT", ImVec2(-1.0f, -1.0f))) {
             g_wheel.Open();
             g_selectedStation = -1;
-            g_openedThisFrame = true;
         }
         ImGui::PopStyleColor(3);
         ImGui::PopStyleVar();
@@ -96,7 +90,10 @@ void DrawWheel() {
     const Vec2 relative{(pointer.x - center.x) / std::max(radius, 1.0f),
                         (pointer.y - center.y) / std::max(radius, 1.0f)};
     const int hover = g_wheel.SelectStation(relative, kStationCount);
-    if (io.MouseDown[0])
+    const bool ignoreActivationTouch = g_waitForActivationRelease;
+    if (g_waitForActivationRelease && !io.MouseDown[0])
+        g_waitForActivationRelease = false;
+    if (!ignoreActivationTouch && io.MouseDown[0])
         g_selectedStation = hover;
 
     for (int i = 0; i < kStationCount; ++i) {
@@ -135,7 +132,7 @@ void DrawWheel() {
     draw->AddText(ImVec2(center.x - 92.0f * scale, center.y + inner + 15.0f * scale),
                   IM_COL32(235, 238, 242, 230), "Drag to choose  |  Release to confirm");
 
-    if (io.MouseReleased[0] && !g_openedThisFrame) {
+    if (!ignoreActivationTouch && io.MouseReleased[0]) {
         if (g_selectedStation >= 0) {
             AudioEngine.RetuneRadio(static_cast<i8>(g_selectedStation));
         }
@@ -151,18 +148,18 @@ void OnHornPressed() {
     const auto now = std::chrono::steady_clock::now().time_since_epoch();
     const auto timestamp = static_cast<std::uint64_t>(
         std::chrono::duration_cast<std::chrono::milliseconds>(now).count());
-    if (g_hasPreviousHornTap && timestamp >= g_lastHornTapMs &&
-        timestamp - g_lastHornTapMs <= 280u) {
-        g_hasPreviousHornTap = false;
+    const std::uint64_t previous = g_lastHornTapMs.load(std::memory_order_relaxed);
+    if (g_hasPreviousHornTap.load(std::memory_order_relaxed) && timestamp >= previous &&
+        timestamp - previous <= 280u) {
+        g_hasPreviousHornTap.store(false, std::memory_order_relaxed);
         g_hornToggleRequested.store(true, std::memory_order_release);
     } else {
-        g_lastHornTapMs = timestamp;
-        g_hasPreviousHornTap = true;
+        g_lastHornTapMs.store(timestamp, std::memory_order_relaxed);
+        g_hasPreviousHornTap.store(true, std::memory_order_relaxed);
     }
 }
 
 void Draw() {
-    g_openedThisFrame = false;
     if (g_hornToggleRequested.exchange(false, std::memory_order_acq_rel)) {
         if (g_wheel.IsVisible()) {
             g_wheel.Close();
@@ -171,14 +168,14 @@ void Draw() {
             g_wheel.Open();
             g_selectedStation = -1;
         }
+        g_waitForActivationRelease = true;
     }
     if (g_wheel.IsVisible()) {
         DrawWheel();
         return;
     }
 
-    // The trigger is a visible touch control until the actual horn widget's dynamic hitbox
-    // can be resolved from the game's mobile UI. No guessed screen coordinates are used.
+    // The horn double-press is the primary trigger; this touch button is a manual fallback.
     DrawLauncher();
 }
 
@@ -187,6 +184,6 @@ void Shutdown() {
     g_wheel.Update(1000.0f);
     g_selectedStation = -1;
     g_hornToggleRequested.store(false, std::memory_order_release);
-    g_hasPreviousHornTap = false;
+    g_hasPreviousHornTap.store(false, std::memory_order_relaxed);
 }
 } // namespace RadioWheelUI
